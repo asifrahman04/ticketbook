@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: ticketbook
+  # Default: in-memory H2 database, so nothing needs to be installed.
+  # Data is lost when the app stops. For MySQL run with: --spring.profiles.active=mysql
+  datasource:
+    url: jdbc:h2:mem:ticketbook;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+server:
+  port: 8080

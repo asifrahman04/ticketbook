@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/ticketbook
+    username: root
+    password: root
+  h2:
+    console:
+      enabled: false
