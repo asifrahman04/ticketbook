@@ -5,7 +5,7 @@ Goal: **no double booking** even when many users try to book the same seat at th
 
 ## Roadmap
 - [x] Step 1: Project setup, entities (Movie, Show, Seat), create movie/show, list seats
-- [ ] Step 2: Booking API + concurrency-safe seat locking
+- [x] Step 2: Booking API + concurrency-safe seat locking (pessimistic lock + unique constraint)
 - [ ] Step 3: Redis seat hold (5 min TTL) + Spring Security (JWT)
 - [ ] Step 4: Kafka events, JUnit/Mockito tests, Swagger
 - [ ] Step 5: Deploy, architecture diagram, load test results
@@ -39,4 +39,20 @@ curl -X POST localhost:8080/api/shows -H "Content-Type: application/json" \
 
 # 3. see the seats of show 1
 curl localhost:8080/api/shows/1/seats
+
+# 4. book seats 1 and 2 of show 1
+curl -X POST localhost:8080/api/bookings -H "Content-Type: application/json" \
+  -d '{"showId":1,"seatIds":[1,2],"userName":"asif"}'
+
+# 5. run the same command again -> 409 Conflict (seat already booked)
 ```
+
+## How double booking is prevented
+1. `BookingService.book` runs in a single `@Transactional` method.
+2. `SeatRepository.findByIdInForUpdate` takes a **pessimistic write lock** (`SELECT ... FOR UPDATE`),
+   so a second request for the same seats waits until the first one commits.
+3. After the lock, every seat is checked to be `AVAILABLE`; otherwise a `409 Conflict` is returned.
+4. As a safety net, `booking_seats.seat_id` has a **UNIQUE** constraint in the database.
+5. `ConcurrentBookingTest` fires 20 threads at one seat and asserts that exactly one wins.
+
+Run the test: `mvn test`
